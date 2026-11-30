@@ -361,3 +361,6 @@ GitHub Pages 回 `Cache-Control: max-age=600`，推上去後 10 分鐘內使用�
   舊資料的單張 `photo` 由 `rphList(r)` 讀成陣列；主辦人編輯存檔時改寫成 `photos` 並把 `photo` 清空。表單照片區是三欄縮圖（✕ 拿掉、點照片設成封面）＋貼上／相簿（`multiple`，一次選多張）＋貼上框，
   電腦也可以把圖片檔拖進照片區；剪貼簿一次有多張也會全收。表單狀態 `RPH[p]={list,ch}`，沒改過照片（`ch:false`）存檔時不動 `photos`。名單縮圖右下角顯示張數。`app.js?v=20261123f`。
   驗證：IzuAtami-trip 對話 scratchpad `rsp/tmulti.js`（10 項：多選 3 張、設封面、拿掉、Ctrl＋V 加一張、存成陣列、張數、舊單張轉換）。
+- **推薦表單先帶日期與餐別（2026-11-30）**：路由多吃 `#/t/<id>/resto/add/<YYYY-MM-DD>/<餐別>`（`parse()` 的 `aday`／`ameal`），
+  行程網站的一週表按某格的「＋」就用這個網址開表單，「哪一天」「哪一餐」先選好；日期不在行程範圍或餐別不在 `MEALS` 就當作沒帶。舊的 `…/resto/add` 照舊。
+  驗證：IzuAtami-trip 對話 scratchpad `rsd/add.js`。

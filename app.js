@@ -104,7 +104,7 @@ const mkVis = d => { const v = mkVis0(d); return v.length > 1 ? famExpand(v) : v
 /* ───────── 路由 ───────── */
 function parse() {
   const h = location.hash.replace(/^#\/?/, '').split('/');
-  if (h[0] === 't' && h[1]) return { page: h[2] || 'exp', id: decodeURIComponent(h[1]), add: h[3] === 'add' };   // …/resto/add：行程網站的「＋ 新增餐廳」直接開推薦表單
+  if (h[0] === 't' && h[1]) return { page: h[2] || 'exp', id: decodeURIComponent(h[1]), add: h[3] === 'add', aday: h[4] || '', ameal: h[5] ? decodeURIComponent(h[5]) : '' };   // …/resto/add[/YYYY-MM-DD/餐別]：行程網站的「＋ 新增餐廳」直接開推薦表單，可先帶好哪一天、哪一餐
   if (h[0] === 'join' && h[1]) return { page: 'join', id: decodeURIComponent(h[1]), key: h[2] || '' };
   return { page: 'home' };
 }
@@ -186,7 +186,7 @@ function render() {
   if (!cur.trip) return app().innerHTML = testBar() + `<div class="hero"><h1 class="cap">找不到這趟</h1><p>可能還沒建立。</p>${EMBED ? '' : '<a class="btn s" href="#/">回我的行程</a>'}</div>`;
   const p = route.page;
   app().innerHTML = testBar() + ({ budget: pBudget, exp: pExp, settle: pSettle, resto: pResto, photo: pPhoto, layout: pLayout, book: BOOKM.pBook, mem: pMem }[p] || pExp)() + tabs(p);
-  if (route.add && p === 'resto') { route.add = false; history.replaceState(null, '', location.pathname + location.search + '#/t/' + encodeURIComponent(cur.id) + '/resto'); RF = null; openResto(); }
+  if (route.add && p === 'resto') { route.add = false; history.replaceState(null, '', location.pathname + location.search + '#/t/' + encodeURIComponent(cur.id) + '/resto'); RF = null; if (route.aday || route.ameal) RF = { name: '', url: '', ll: null, day: days(cur.trip).includes(route.aday) ? route.aday : '', meal: MEALS.includes(route.ameal) ? route.ameal : '', note: '', cuisine: '', price: '', video: '' }; route.aday = route.ameal = ''; openResto(); }
 }
 
 /* 登入：Google 不准在 LINE／FB／IG 內建瀏覽器登入，先提示改用 Safari／Chrome */
