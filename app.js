@@ -119,7 +119,7 @@ function openTrip(id) {
   const c = cur, fail = e => { if (c !== cur) return; c.err = e; render(); };
   c.unsub.push(api.watchTrip(id, t => { if (c !== cur) return; c.trip = t; c.loaded = true; if (t && me && t.owner === me.uid) migrateVis(c); famFix(c); render(); }, fail));
   for (const sub of ['members', 'expenses', 'settles', 'restos', 'budget', 'photos', 'pages'])
-    c.unsub.push(api.watch(id, sub, rows => { if (c !== cur) return; c[sub] = rows; if (sub === 'budget') c.bErr = null; if (sub === 'photos') c.phErr = null; if (sub === 'pages') c.pgErr = null; if (sub === 'expenses' || sub === 'settles' || sub === 'members') famFix(c); render(); },
+    c.unsub.push(api.watch(id, sub, rows => { if (c !== cur) return; if (sub === 'restos') rows = rows.filter(r => !r.cfg); c[sub] = rows; if (sub === 'budget') c.bErr = null; if (sub === 'photos') c.phErr = null; if (sub === 'pages') c.pgErr = null; if (sub === 'expenses' || sub === 'settles' || sub === 'members') famFix(c); render(); },
       sub === 'budget' ? e => { if (c !== cur) return; c.bErr = e; render(); } : sub === 'photos' ? e => { if (c !== cur) return; c.phErr = e; render(); } : sub === 'pages' ? e => { if (c !== cur) return; c.pgErr = e; render(); } : fail,   // 預算／照片讀不到（規則還沒更新）只影響那一頁
       sub === 'expenses' || sub === 'settles' ? ['vis', me.uid, 'array-contains'] : undefined));   // 記帳、轉帳只讀自己在 vis 裡的
   // 書本版回憶錄的私人媒體與私人文字（只有 BOOK_TRIPS）；讀不到只影響「回憶錄」頁
