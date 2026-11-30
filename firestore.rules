@@ -139,6 +139,19 @@ service cloud.firestore {
         allow delete: if isOwner(t)
           || (isMember(t) && resource.data.by == request.auth.uid && resource.data.status == 'pending');
       }
+
+      // 待辦事項（行程網站「待辦事項」頁）：成員都能看、新增、編輯、打勾（打勾大家同步）；
+      // 刪除只有主辦人或建立的人（從網站程式匯入的那批 by == 'seed'，只有主辦人能刪）
+      match /todos/{x} {
+        allow read, update: if isMember(t);
+        allow create: if isMember(t) && (request.resource.data.by == request.auth.uid || request.resource.data.by == 'seed');
+        allow delete: if isOwner(t) || (isMember(t) && resource.data.by == request.auth.uid);
+      }
+
+      // 行李清單：每個人一份自己的（文件 id＝自己的 uid），只有自己讀得到、改得到
+      match /packs/{u} {
+        allow read, write: if isMember(t) && request.auth.uid == u;
+      }
     }
   }
 }

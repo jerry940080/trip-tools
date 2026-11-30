@@ -371,3 +371,8 @@ GitHub Pages 回 `Cache-Control: max-age=600`，推上去後 10 分鐘內使用�
   - 行程網站的「匯入到資料庫」會用 REST 建 restos 文件（doc id＝原本 RESTO 的 id），多了欄位 `seed:true`、`fix`（已定）、`card`（景點卡 key）、`q`、`reg`，
     照片存 `/IzuAtami-trip/img/…` 絕對路徑。編輯表單存檔不會動到這些欄位。
   - 驗證：IzuAtami-trip 對話 scratchpad `rsd/tte.js`（主辦人開編輯網址、主辦人新增直接收錄、一般成員照舊）。
+
+### 2026-11-30：行程網站的待辦事項與行李清單（rules 多了 todos、packs）
+- `trips/{t}/todos/{x}`：成員都能讀、新增（by＝自己或 seed）、編輯、打勾；刪除只有主辦人或建立的人。資料格式見 IzuAtami-trip CLAUDE.md 變更（一百二十七）。
+- `trips/{t}/packs/{uid}`：每個人自己的行李清單，只有本人讀寫。
+- 記帳工具本身沒有用到這兩個集合；**要重貼 firestore.rules**。
