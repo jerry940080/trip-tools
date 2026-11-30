@@ -376,3 +376,9 @@ GitHub Pages 回 `Cache-Control: max-age=600`，推上去後 10 分鐘內使用�
 - `trips/{t}/todos/{x}`：成員都能讀、新增（by＝自己或 seed）、編輯、打勾；刪除只有主辦人或建立的人。資料格式見 IzuAtami-trip CLAUDE.md 變更（一百二十七）。
 - `trips/{t}/packs/{uid}`：每個人自己的行李清單，只有本人讀寫。
 - 記帳工具本身沒有用到這兩個集合；**要重貼 firestore.rules**。
+
+## 2026-11-30：電腦版表單改成右側面板
+使用者嫌電腦版「記一筆」還是彈出手機那種窄長視窗，從三個樣板（IzuAtami 對話 scratchpad `acc/acc_all.png`：A 右側面板／B 置中寬視窗兩欄／C 列表最上面展開）選 **A**。
+- 只改 CSS（`index.html`，`html.wide` 才生效）：`.dim` 改成靠右、半透明；`.sheet` 470px 寬、整個高度、從右邊滑入；`#app` 在表單開著時 `margin-right:470px`（`body:has(#dim:not([hidden]))`），左邊列表往左讓位還看得到。
+  存檔鈕（`data-act` 結尾是 save：記一筆、預算、餐廳）`position:sticky` 固定在面板最下面。共用 `#sheet` 的其他表單（預計要花、推薦／收錄餐廳、回憶錄排版）在電腦版也一起變成右側面板。**手機不變**。
+- 驗證：IzuAtami 對話 scratchpad `acc/t.js`（mock：面板位置寬高、列表讓位、存檔鈕在畫面內、跟別人分時面板內捲動、存檔後關閉且新一筆出現、手機照舊底部面板、零錯誤）。
