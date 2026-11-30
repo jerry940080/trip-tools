@@ -364,3 +364,10 @@ GitHub Pages 回 `Cache-Control: max-age=600`，推上去後 10 分鐘內使用�
 - **推薦表單先帶日期與餐別（2026-11-30）**：路由多吃 `#/t/<id>/resto/add/<YYYY-MM-DD>/<餐別>`（`parse()` 的 `aday`／`ameal`），
   行程網站的一週表按某格的「＋」就用這個網址開表單，「哪一天」「哪一餐」先選好；日期不在行程範圍或餐別不在 `MEALS` 就當作沒帶。舊的 `…/resto/add` 照舊。
   驗證：IzuAtami-trip 對話 scratchpad `rsd/add.js`。
+- **主辦人自己管理餐廳名單（2026-11-30）**：
+  - `firestore.rules` 的 restos：**主辦人可以直接 create**（任何 status）；一般成員照舊只能建 `pending`。使用者要重貼規則。
+  - 主辦人自己推薦（`saveResto`）直接 `status:'in'`（不用再收錄）。
+  - 路由 `#/t/<id>/resto/edit/<docId>`：主辦人開那一家的編輯表單（`openPlace`）；資料還沒讀到時會等下一次 render 再開。
+  - 行程網站的「匯入到資料庫」會用 REST 建 restos 文件（doc id＝原本 RESTO 的 id），多了欄位 `seed:true`、`fix`（已定）、`card`（景點卡 key）、`q`、`reg`，
+    照片存 `/IzuAtami-trip/img/…` 絕對路徑。編輯表單存檔不會動到這些欄位。
+  - 驗證：IzuAtami-trip 對話 scratchpad `rsd/tte.js`（主辦人開編輯網址、主辦人新增直接收錄、一般成員照舊）。

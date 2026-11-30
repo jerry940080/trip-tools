@@ -104,7 +104,7 @@ const mkVis = d => { const v = mkVis0(d); return v.length > 1 ? famExpand(v) : v
 /* ───────── 路由 ───────── */
 function parse() {
   const h = location.hash.replace(/^#\/?/, '').split('/');
-  if (h[0] === 't' && h[1]) return { page: h[2] || 'exp', id: decodeURIComponent(h[1]), add: h[3] === 'add', aday: h[4] || '', ameal: h[5] ? decodeURIComponent(h[5]) : '' };   // …/resto/add[/YYYY-MM-DD/餐別]：行程網站的「＋ 新增餐廳」直接開推薦表單，可先帶好哪一天、哪一餐
+  if (h[0] === 't' && h[1]) return { page: h[2] || 'exp', id: decodeURIComponent(h[1]), add: h[3] === 'add', edit: h[3] === 'edit' ? decodeURIComponent(h[4] || '') : '', aday: h[4] || '', ameal: h[5] ? decodeURIComponent(h[5]) : '' };   // …/resto/add[/YYYY-MM-DD/餐別]：行程網站的「＋ 新增餐廳」直接開推薦表單，可先帶好哪一天、哪一餐
   if (h[0] === 'join' && h[1]) return { page: 'join', id: decodeURIComponent(h[1]), key: h[2] || '' };
   return { page: 'home' };
 }
@@ -186,6 +186,7 @@ function render() {
   if (!cur.trip) return app().innerHTML = testBar() + `<div class="hero"><h1 class="cap">找不到這趟</h1><p>可能還沒建立。</p>${EMBED ? '' : '<a class="btn s" href="#/">回我的行程</a>'}</div>`;
   const p = route.page;
   app().innerHTML = testBar() + ({ budget: pBudget, exp: pExp, settle: pSettle, resto: pResto, photo: pPhoto, layout: pLayout, book: BOOKM.pBook, mem: pMem }[p] || pExp)() + tabs(p);
+  if (route.edit && p === 'resto' && (cur.restos || []).some(x => x.id === route.edit)) { const id = route.edit; route.edit = ''; history.replaceState(null, '', location.pathname + location.search + '#/t/' + encodeURIComponent(cur.id) + '/resto'); if (isOwner()) openPlace(id); }   // 行程網站名單的「編輯」：主辦人直接開那一家的編輯表單
   if (route.add && p === 'resto') { route.add = false; history.replaceState(null, '', location.pathname + location.search + '#/t/' + encodeURIComponent(cur.id) + '/resto'); RF = null; if (route.aday || route.ameal) RF = { name: '', url: '', ll: null, day: days(cur.trip).includes(route.aday) ? route.aday : '', meal: MEALS.includes(route.ameal) ? route.ameal : '', note: '', cuisine: '', price: '', video: '' }; route.aday = route.ameal = ''; openResto(); }
 }
 
@@ -786,8 +787,8 @@ function readExtra(p) {
 async function saveResto() {
   const name = $('#rName').value.trim(); if (!name) return $('#rerr').textContent = '請填店名';
   const ex = readExtra('r'); if (ex.err) return $('#rerr').textContent = ex.err;
-  const data = { name, url: RF.url || '', ll: RF.ll || null, day: $('#rDay').value, meal: $('#rMeal').value, note: $('#rNote').value.trim(), cuisine: ex.cuisine, price: ex.price, video: ex.video, grating: ex.grating, tabelog: ex.tabelog, photos: ex.photos || [], by: me.uid, byName: me.name, status: 'pending', at: Date.now() };
-  try { await api.add(cur.id, 'restos', data); closeSheet(); RTAB = 'pending'; render(); toast('已送出，等主辦人收錄'); } catch (e) { $('#rerr').textContent = errMsg(e); }
+  const data = { name, url: RF.url || '', ll: RF.ll || null, day: $('#rDay').value, meal: $('#rMeal').value, note: $('#rNote').value.trim(), cuisine: ex.cuisine, price: ex.price, video: ex.video, grating: ex.grating, tabelog: ex.tabelog, photos: ex.photos || [], by: me.uid, byName: me.name, status: isOwner() ? 'in' : 'pending', at: Date.now(), ...(isOwner() ? { decidedAt: Date.now() } : {}) };   // 主辦人自己推薦的直接進已收錄
+  try { await api.add(cur.id, 'restos', data); closeSheet(); RTAB = data.status === 'in' ? 'in' : 'pending'; render(); toast(data.status === 'in' ? '已加進名單' : '已送出，等主辦人收錄'); } catch (e) { $('#rerr').textContent = errMsg(e); }
 }
 
 /* 成員 */

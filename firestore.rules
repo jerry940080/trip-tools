@@ -127,13 +127,14 @@ service cloud.firestore {
         allow write: if isOwner(t);
       }
 
-      // 餐廳：成員推薦（先進待收錄），只有主辦人能收錄／婉拒
+      // 餐廳：成員推薦（先進待收錄），只有主辦人能收錄／婉拒；主辦人可以直接新增已收錄的店（行程網站「匯入」名單、主辦人自己推薦）
       // 已收錄的店不用登入也讀得到：行程網站的「餐廳」頁會列出來（只有店名、日期、推薦人名字、備註）
       match /restos/{r} {
         allow read: if resource.data.status == 'in' || isMember(t);
-        allow create: if isMember(t)
-          && request.resource.data.by == request.auth.uid
-          && request.resource.data.status == 'pending';
+        allow create: if isOwner(t)
+          || (isMember(t)
+            && request.resource.data.by == request.auth.uid
+            && request.resource.data.status == 'pending');
         allow update: if isOwner(t);
         allow delete: if isOwner(t)
           || (isMember(t) && resource.data.by == request.auth.uid && resource.data.status == 'pending');

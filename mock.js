@@ -55,7 +55,7 @@ export default {
     subs.add(f); setTimeout(f, 0); return () => subs.delete(f);
   },
   async getAll(id, sub) { if (!isMember(id) || (PRIV(sub) && !OLD)) throw deny(); return JSON.parse(JSON.stringify(Object.entries(T(id)[sub] || {}).map(([k, v]) => ({ id: k, ...v })))); },
-  async add(id, sub, data) { if (!isMember(id) || data.by !== me.uid || (sub === 'restos' && data.status !== 'pending') || ((sub === 'budget' || sub === 'photos' || sub === 'pages' || sub === 'media' || sub === 'notes') && !isOwner(id)) || (PRIV(sub) && !visOk(sub, data))) throw deny(); const k = 'd' + (++seq); (T(id)[sub] = T(id)[sub] || {})[k] = data; save(); return { id: k }; },
+  async add(id, sub, data) { if (!isMember(id) || (data.by !== me.uid && !(sub === 'restos' && isOwner(id))) || (sub === 'restos' && data.status !== 'pending' && !isOwner(id)) || ((sub === 'budget' || sub === 'photos' || sub === 'pages' || sub === 'media' || sub === 'notes') && !isOwner(id)) || (PRIV(sub) && !visOk(sub, data))) throw deny(); const k = 'd' + (++seq); (T(id)[sub] = T(id)[sub] || {})[k] = data; save(); return { id: k }; },
   async set(id, sub, docId, data) {
     if (sub === 'members') {
       const inv = T(id) && T(id).private.invite;
