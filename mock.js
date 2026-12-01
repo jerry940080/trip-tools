@@ -16,7 +16,8 @@ if (asName) me = mkUser(asName);
 const deny = () => { const e = new Error('permission-denied'); e.code = 'permission-denied'; return e; };
 const T = id => S.trips[id];
 const isMember = id => me && T(id) && (T(id).data.owner === me.uid || (T(id).members || {})[me.uid]);
-const isOwner = id => me && T(id) && T(id).data.owner === me.uid;
+const isMain = id => me && T(id) && T(id).data.owner === me.uid;
+const isOwner = id => isMain(id) || !!(me && T(id) && (T(id).data.coowners || []).includes(me.uid) && (T(id).members || {})[me.uid]);
 let seq = Date.now();
 const OLD = P.has('oldrules');
 const PRIV = sub => sub === 'expenses' || sub === 'settles';
@@ -37,7 +38,7 @@ export default {
 
   async getTrip(id) { if (!T(id)) return null; if (!isMember(id)) throw deny(); return { id, ...T(id).data }; },
   async createTrip(id, data) { if (T(id)) throw deny(); S.trips[id] = { data, members: {}, expenses: {}, settles: {}, restos: {}, budget: {}, photos: {}, pages: {}, media: {}, notes: {}, bookpages: {}, chunks: {}, private: {} }; save(); },
-  async updateTrip(id, patch) { if (!isMember(id)) throw deny(); if (!isOwner(id) && Object.keys(patch).some(k => k !== 'rate' && k !== 'rpri')) throw deny(); Object.assign(T(id).data, patch); save(); },
+  async updateTrip(id, patch) { if (!isMember(id)) throw deny(); if (!isOwner(id) && Object.keys(patch).some(k => k !== 'rate' && k !== 'rpri')) throw deny(); if ('coowners' in patch && !isMain(id)) throw deny(); Object.assign(T(id).data, patch); save(); },
   watchTrip(id, cb, err) { const f = () => { if (!T(id)) return cb(null); isMember(id) ? cb({ id, ...T(id).data }) : err && err(deny()); }; subs.add(f); setTimeout(f, 0); return () => subs.delete(f); },
 
   async getInvite(id) { if (!isOwner(id)) throw deny(); return T(id).private.invite || null; },
@@ -59,7 +60,7 @@ export default {
   async set(id, sub, docId, data) {
     if (sub === 'members') {
       const inv = T(id) && T(id).private.invite;
-      const ok = me && docId === me.uid && data.uid === me.uid && ((isOwner(id) && data.role === 'owner') || (data.role === 'member' && inv && data.key === inv.key && Date.now() < inv.expires));
+      const ok = me && docId === me.uid && data.uid === me.uid && ((isMain(id) && data.role === 'owner') || (data.role === 'member' && inv && data.key === inv.key && Date.now() < inv.expires));
       if (!ok) throw deny();
     } else if (!isMember(id)) throw deny();
     else if (sub === 'expenses' && T(id)[sub][docId] && ((T(id)[sub][docId].by !== me.uid && !isOwner(id)) || (!OLD && !inVis(T(id)[sub][docId])))) throw deny();
@@ -82,6 +83,7 @@ export default {
     if (!isMember(id)) throw deny();
     const d = T(id)[sub][docId] || {};
     if (PRIV(sub) && !OLD && !inVis(d)) throw deny();
+    if (sub === 'members' && !isMain(id) && docId !== me.uid && (docId === T(id).data.owner || (T(id).data.coowners || []).includes(docId))) throw deny();   // 共辦人不能移除主辦人、其他共辦人
     const ok = (sub === 'settles' && !OLD && inVis(d)) || isOwner(id) || (sub === 'budget' || sub === 'photos' || sub === 'pages' || sub === 'media' || sub === 'notes' ? false : sub === 'members' ? docId === me.uid : sub === 'restos' ? d.by === me.uid && d.status === 'pending' : d.by === me.uid);
     if (!ok) throw deny();
     delete T(id)[sub][docId]; save();

@@ -382,3 +382,12 @@ GitHub Pages 回 `Cache-Control: max-age=600`，推上去後 10 分鐘內使用�
 - 只改 CSS（`index.html`，`html.wide` 才生效）：`.dim` 改成靠右、半透明；`.sheet` 470px 寬、整個高度、從右邊滑入；`#app` 在表單開著時 `margin-right:470px`（`body:has(#dim:not([hidden]))`），左邊列表往左讓位還看得到。
   存檔鈕（`data-act` 結尾是 save：記一筆、預算、餐廳）`position:sticky` 固定在面板最下面。共用 `#sheet` 的其他表單（預計要花、推薦／收錄餐廳、回憶錄排版）在電腦版也一起變成右側面板。**手機不變**。
 - 驗證：IzuAtami 對話 scratchpad `acc/t.js`（mock：面板位置寬高、列表讓位、存檔鈕在畫面內、跟別人分時面板內捲動、存檔後關閉且新一筆出現、手機照舊底部面板、零錯誤）。
+
+## 2026-12-01：共辦人
+主辦人在「成員」頁對其他成員按「設為共辦人／取消共辦人」，存在 trip 文件 `coowners`（uid 陣列）。
+- 規則：`isMain(t)`＝主辦人本人；`isOwner(t)`＝主辦人，或在 `coowners` 裡**而且還是成員**（被移除、自己退出就失效）。原本所有 `isOwner` 的權限共辦人都有。
+  例外只看 `isMain`：改 `coowners`、刪整趟、建立 role 'owner' 的成員文件；移除成員時共辦人不能移除主辦人和其他共辦人。`isSiteOwner`（建立新的一趟）不變。
+- app.js：`isMain()`、`coOf(uid)`；`isOwner()` 改成主辦人或共辦人。成員頁顯示主辦人／共辦人／成員；主辦人移除共辦人時一併從 `coowners` 拿掉。`mock.js` 同步。
+- 行程網站（IzuAtami）的餐廳、待辦用 `ttAdmin()` 讀 owner＋coowners。
+- 餐廳 restos 多了 `sreg／hours／closed／cirr／meals／rsvk／rsv`（行程網站店家名單用，見 IzuAtami CLAUDE.md 變更（一百五十七））；規則不用為這些欄位改。
+- **使用者要把新的 `firestore.rules` 貼到 Firebase 主控台發布。** 驗證：IzuAtami scratchpad `co/t.js`。

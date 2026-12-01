@@ -44,7 +44,10 @@ const todayISO = () => { const n = new Date(); return new Date(n.getTime() - n.g
 function memberList() { return (cur.members || []).slice().sort((a, b) => (a.role === 'owner' ? -1 : 0) - (b.role === 'owner' ? -1 : 0) || (a.joinedAt || 0) - (b.joinedAt || 0)); }
 function mInfo(uid) { const L = memberList(); const i = L.findIndex(m => m.uid === uid); const m = L[i]; return { name: m ? m.name : '（已離開）', color: COLORS[(i < 0 ? 7 : i) % COLORS.length], photo: m && m.photo }; }
 function ava(uid, sz) { const m = mInfo(uid); const st = `background-color:${m.color};${sz ? `width:${sz}px;height:${sz}px;font-size:${Math.round(sz * .42)}px;` : ''}`; return m.photo ? `<span class="ava" style="${st}background-image:url('${esc(m.photo)}')"></span>` : `<span class="ava" style="${st}">${esc([...m.name][0] || '?')}</span>`; }
-const isOwner = () => cur && cur.trip && me && cur.trip.owner === me.uid;
+// isOwner＝有管理權限（主辦人或共辦人）；isMain＝主辦人本人（只有他能設定共辦人、移除共辦人）
+const isMain = () => cur && cur.trip && me && cur.trip.owner === me.uid;
+const coOf = uid => !!(cur && cur.trip && (cur.trip.coowners || []).includes(uid) && (cur.members || []).some(m => m.uid === uid));
+const isOwner = () => isMain() || !!(me && coOf(me.uid));
 async function tripMeta(repo) { try { const r = await fetch('/' + repo + '/trip.json', { cache: 'no-cache' }); if (r.ok) return await r.json(); } catch (e) {} return null; }
 function errMsg(e) { return e && (e.code === 'permission-denied' || /permission/i.test(e.message || '')) ? '沒有權限（不是這趟的成員，或邀請連結已失效）' : '發生錯誤：' + (e && e.message || e); }
 
@@ -892,8 +895,12 @@ function phView(id) {
   v.querySelector('img').src = p.data; v.hidden = false;
 }
 function pMem() {
-  const L = memberList(), own = isOwner();
-  let h = head('成員'), A = `<div class="card">${L.map(m => `<div class="mrow">${ava(m.uid)}<b>${esc(m.name)}${m.uid === me.uid ? '（我）' : ''}</b><span class="r">${m.role === 'owner' ? '主辦人' : '成員'}${own && m.email ? '<br>' + esc(m.email) : ''}</span>${own && m.uid !== me.uid ? `<button class="small" data-act="kick" data-u="${esc(m.uid)}" style="margin-left:6px">移除</button>` : ''}</div>`).join('')}</div>`;
+  const L = memberList(), own = isOwner(), main = isMain();
+  const roleOf = m => m.uid === cur.trip.owner ? '主辦人' : coOf(m.uid) ? '共辦人' : '成員';
+  const canKick = m => m.uid !== me.uid && m.uid !== cur.trip.owner && (main || (own && !coOf(m.uid)));   // 共辦人不能移除主辦人和其他共辦人
+  let h = head('成員'), A = `<div class="card">${L.map(m => `<div class="mrow">${ava(m.uid)}<b>${esc(m.name)}${m.uid === me.uid ? '（我）' : ''}</b><span class="r">${roleOf(m)}${own && m.email ? '<br>' + esc(m.email) : ''}</span>${main && m.uid !== me.uid ? `<button class="small" data-act="co" data-u="${esc(m.uid)}" style="margin-left:6px">${coOf(m.uid) ? '取消共辦人' : '設為共辦人'}</button>` : ''}${canKick(m) ? `<button class="small" data-act="kick" data-u="${esc(m.uid)}" style="margin-left:6px">移除</button>` : ''}</div>`).join('')}</div>`;
+  if (main) A += `<div class="card small">共辦人：權限和主辦人一樣（預算、餐廳、照片、邀請連結、改別人的帳等），但不能設定共辦人、不能移除主辦人或其他共辦人、不能刪掉這一趟。</div>`;
+  else if (own) A += `<div class="card small">你是共辦人：權限和主辦人一樣，但不能設定共辦人、不能移除主辦人或其他共辦人。</div>`;
   A += famCard(L, own);
   let B = '';
   if (own) B += `<div class="card"><b>邀請連結</b><div class="small" style="margin-top:4px">傳到 LINE 群組，家人點開、用 Google 登入就會加入這趟。</div><div id="inv"><div class="small" style="margin-top:8px">讀取中…</div></div></div>`;
@@ -1039,7 +1046,10 @@ document.addEventListener('click', async ev => {
     if (a === 'phnote') { const p = (cur.photos || []).find(x => x.id === el.dataset.id); if (!p) return; const v = prompt('這張照片的備註（會變成照片下面的手寫註記）', p.note || ''); if (v === null) return; await api.update(cur.id, 'photos', p.id, { note: v.trim() }); return toast('已更新備註'); }
     if (a === 'phdel') { if (!confirm('確定刪除這張照片？')) return; await api.remove(cur.id, 'photos', el.dataset.id); return toast('已刪除'); }
     if (a === 'phfirst') { const p = (cur.photos || []).find(x => x.id === el.dataset.id); if (!p) return; const mn = (cur.photos || []).filter(x => (x.card || '') === (p.card || '')).reduce((m, x) => Math.min(m, x.order || 0), 0); await api.update(cur.id, 'photos', p.id, { order: mn - 1 }); return; }
-    if (a === 'kick') { if (!confirm('把這位成員移出這趟？（他記過的帳會保留）')) return; await api.remove(cur.id, 'members', el.dataset.u); return; }
+    if (a === 'kick') { if (!confirm('把這位成員移出這趟？（他記過的帳會保留）')) return; const u = el.dataset.u; await api.remove(cur.id, 'members', u); if (isMain() && (cur.trip.coowners || []).includes(u)) await api.updateTrip(cur.id, { coowners: cur.trip.coowners.filter(x => x !== u) }); return; }
+    if (a === 'co' && isMain()) { const u = el.dataset.u, L = (cur.trip.coowners || []).filter(x => x !== u), on = !(cur.trip.coowners || []).includes(u), nm = mInfo(u).name;
+      if (on && !confirm(`把 ${nm} 設為共辦人？\n共辦人的權限和你一樣（預算、餐廳、照片、邀請連結、改別人的帳），但不能設定共辦人、不能移除你。`)) return;
+      await api.updateTrip(cur.id, { coowners: on ? L.concat(u) : L }); return toast(on ? `${nm} 是共辦人了` : `已取消 ${nm} 的共辦人`); }
   } catch (e) { toast(errMsg(e)); console.error(e); }
 });
 

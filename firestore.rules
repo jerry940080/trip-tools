@@ -6,7 +6,13 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function tripPath(t) { return /databases/$(database)/documents/trips/$(t); }
-    function isOwner(t) { return signedIn() && get(tripPath(t)).data.owner == request.auth.uid; }
+    // 主辦人（owner）：建立這趟的人，只有一位，不能被換掉
+    function isMain(t) { return signedIn() && get(tripPath(t)).data.owner == request.auth.uid; }
+    // 管理權限＝主辦人或共辦人（trip 文件的 coowners 名單，只有主辦人能改；共辦人還要是成員，被移除或自己退出就失效）。共辦人的權限和主辦人一樣，
+    // 例外：不能改共辦人名單、不能移除主辦人或其他共辦人、不能刪掉整趟
+    function isOwner(t) { return signedIn() && (get(tripPath(t)).data.owner == request.auth.uid
+      || (request.auth.uid in get(tripPath(t)).data.get('coowners', [])
+          && exists(/databases/$(database)/documents/trips/$(t)/members/$(request.auth.uid)))); }
     // 建立新的一趟：只有網站主人（IzuAtami-trip 這趟的主辦人）可以，避免陌生人用 Google 登入後亂建行程、佔掉免費額度或搶走行程代號
     function isSiteOwner() {
       return signedIn() && get(/databases/$(database)/documents/trips/IzuAtami-trip).data.owner == request.auth.uid;
@@ -30,11 +36,12 @@ service cloud.firestore {
       allow get: if signedIn() && (resource == null || isMember(t));
       allow list: if false;
       allow create: if isSiteOwner() && request.resource.data.owner == request.auth.uid;
-      // 成員只能改匯率與餐廳的「優先」（rpri，行程網站餐廳頁的 ☆）；主辦人可以改其他欄位，但不能把主辦人換掉
+      // 成員只能改匯率與餐廳的「優先」（rpri，行程網站餐廳頁的 ☆）；主辦人、共辦人可以改其他欄位，但不能把主辦人換掉；共辦人名單只有主辦人能改
       allow update: if isMember(t)
         && request.resource.data.owner == resource.data.owner
-        && (isOwner(t) || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rate', 'rpri']));
-      allow delete: if isOwner(t);
+        && (isOwner(t) || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rate', 'rpri']))
+        && (isMain(t) || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['coowners']));
+      allow delete: if isMain(t);
 
       // 邀請碼：只有主辦人看得到、改得到
       match /private/{doc} {
@@ -47,7 +54,7 @@ service cloud.firestore {
         allow create: if signedIn() && request.auth.uid == uid
           && request.resource.data.uid == uid
           && (
-            (isOwner(t) && request.resource.data.role == 'owner')
+            (isMain(t) && request.resource.data.role == 'owner')
             || (request.resource.data.role == 'member'
                 && request.resource.data.key == get(/databases/$(database)/documents/trips/$(t)/private/invite).data.key
                 && request.time < get(/databases/$(database)/documents/trips/$(t)/private/invite).data.expires)
@@ -55,7 +62,9 @@ service cloud.firestore {
         allow update: if signedIn() && request.auth.uid == uid
           && request.resource.data.role == resource.data.role
           && request.resource.data.get('key', null) == resource.data.get('key', null);
-        allow delete: if isOwner(t) || (signedIn() && request.auth.uid == uid);
+        // 主辦人可以移除任何人；共辦人只能移除一般成員（不能移除主辦人、其他共辦人）
+        allow delete: if isMain(t) || (signedIn() && request.auth.uid == uid && !isMain(t))
+          || (isOwner(t) && uid != get(tripPath(t)).data.owner && !(uid in get(tripPath(t)).data.get('coowners', [])));
       }
 
       // 記帳：每筆有 vis（看得到的人＝記帳的人＋付錢的人＋有分到的人），只有 vis 裡的人讀得到。
