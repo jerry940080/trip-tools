@@ -790,7 +790,7 @@ function readExtra(p) {
 async function saveResto() {
   const name = $('#rName').value.trim(); if (!name) return $('#rerr').textContent = '請填店名';
   const ex = readExtra('r'); if (ex.err) return $('#rerr').textContent = ex.err;
-  const data = { name, url: RF.url || '', ll: RF.ll || null, day: $('#rDay').value, meal: $('#rMeal').value, note: $('#rNote').value.trim(), cuisine: ex.cuisine, price: ex.price, video: ex.video, grating: ex.grating, tabelog: ex.tabelog, photos: ex.photos || [], by: me.uid, byName: me.name, status: isOwner() ? 'in' : 'pending', at: Date.now(), ...(isOwner() ? { decidedAt: Date.now() } : {}) };   // 主辦人自己推薦的直接進已收錄
+  const data = { name, url: RF.url || '', ll: RF.ll || null, day: $('#rDay').value, meal: $('#rMeal').value, note: $('#rNote').value.trim(), cuisine: ex.cuisine, price: ex.price, video: ex.video, grating: ex.grating, tabelog: ex.tabelog, photos: ex.photos || [], by: me.uid, status: isOwner() ? 'in' : 'pending', at: Date.now(), ...(isOwner() ? { decidedAt: Date.now() } : {}) };   // 主辦人自己推薦的直接進已收錄
   try { await api.add(cur.id, 'restos', data); closeSheet(); RTAB = data.status === 'in' ? 'in' : 'pending'; render(); toast(data.status === 'in' ? '已加進名單' : '已送出，等主辦人收錄'); } catch (e) { $('#rerr').textContent = errMsg(e); }
 }
 

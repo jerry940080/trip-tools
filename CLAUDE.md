@@ -391,3 +391,6 @@ GitHub Pages 回 `Cache-Control: max-age=600`，推上去後 10 分鐘內使用�
 - 行程網站（IzuAtami）的餐廳、待辦用 `ttAdmin()` 讀 owner＋coowners。
 - 餐廳 restos 多了 `sreg／hours／closed／cirr／meals／rsvk／rsv`（行程網站店家名單用，見 IzuAtami CLAUDE.md 變更（一百五十七））；規則不用為這些欄位改。
 - **使用者要把新的 `firestore.rules` 貼到 Firebase 主控台發布。** 驗證：IzuAtami scratchpad `co/t.js`。
+
+### 2026-12-07：推薦餐廳不再寫 byName
+已收錄的店（restos `status:'in'`）不登入也讀得到，`byName` 等於公開成員的名字。`saveResto` 不再寫 `byName`（顯示本來就用 `mInfo(r.by)`）；行程網站改用成員名單對照 uid，主辦人登入行程網站時會把舊文件的 `byName` 刪掉。不用改 firestore.rules。
