@@ -157,6 +157,16 @@ service cloud.firestore {
         allow delete: if isOwner(t) || (isMember(t) && resource.data.by == request.auth.uid);
       }
 
+      // 旅途傳記（行程網站「傳記」頁，2026-12-23）：每篇的 vis＝'all'（同行的成員都看得到）或 'me'（只有自己）。
+      // 只有寫的人能改、能刪；網站分兩次查（vis == 'all'、by == 自己），規則才會放行
+      match /journal/{j} {
+        allow read: if isMember(t) && (resource.data.vis == 'all' || resource.data.by == request.auth.uid);
+        allow create: if isMember(t) && request.resource.data.by == request.auth.uid && request.resource.data.vis in ['all', 'me'];
+        allow update: if isMember(t) && resource.data.by == request.auth.uid
+          && request.resource.data.by == resource.data.by && request.resource.data.vis in ['all', 'me'];
+        allow delete: if isMember(t) && resource.data.by == request.auth.uid;
+      }
+
       // 行李清單：每個人一份自己的（文件 id＝自己的 uid），只有自己讀得到、改得到
       match /packs/{u} {
         allow read, write: if isMember(t) && request.auth.uid == u;

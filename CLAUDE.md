@@ -394,3 +394,8 @@ GitHub Pages 回 `Cache-Control: max-age=600`，推上去後 10 分鐘內使用�
 
 ### 2026-12-07：推薦餐廳不再寫 byName
 已收錄的店（restos `status:'in'`）不登入也讀得到，`byName` 等於公開成員的名字。`saveResto` 不再寫 `byName`（顯示本來就用 `mInfo(r.by)`）；行程網站改用成員名單對照 uid，主辦人登入行程網站時會把舊文件的 `byName` 刪掉。不用改 firestore.rules。
+
+### 2026-12-23：旅途傳記（rules 多了 journal）
+行程網站新增「旅途傳記」（手機底部「傳記」分頁、電腦左側目錄）：旅途中寫心得、放照片（壓縮後存成 data URL，每篇最多 6 張）、貼影片連結。
+資料在 `trips/{t}/journal/{id}`：`by`、`vis`（`all` 同行看得到／`me` 只有自己）、`day`、`tm`、`place`、`pk`、`text`、`photos`、`vids`、`at`、`upd`。
+規則：成員讀得到 `vis=='all'` 與自己寫的；只有寫的人能改、刪。**使用者要把新的 firestore.rules 貼到 Firebase 主控台**。記帳工具本身沒有畫面用到它。
